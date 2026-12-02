@@ -1,84 +1,39 @@
 """ISAI — a lightweight, Linux-native music player.
 
-Session 1 entry point: creates the application shell only. The music
-library, playback controls, and other features arrive in later sessions.
+Entry point: creates the application, applies the saved theme, and opens the
+main window.
 """
 
 from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (
-    QApplication,
-    QLabel,
-    QMainWindow,
-    QVBoxLayout,
-    QWidget,
+from PySide6.QtGui import QFont, QFontDatabase, QIcon
+from PySide6.QtWidgets import QApplication
+
+from core.resources import resource_path
+from core.theme_manager import ThemeManager
+from ui.main_window import (
+    APP_NAME,
+    DEFAULT_WINDOW_HEIGHT,
+    DEFAULT_WINDOW_WIDTH,
+    MINIMUM_WINDOW_HEIGHT,
+    MINIMUM_WINDOW_WIDTH,
+    WINDOW_TITLE,
+    MainWindow,
 )
 
-APP_NAME = "ISAI"
-WINDOW_TITLE = "ISAI Music Player"
-DEFAULT_WINDOW_WIDTH = 1100
-DEFAULT_WINDOW_HEIGHT = 720
-MINIMUM_WINDOW_WIDTH = 720
-MINIMUM_WINDOW_HEIGHT = 480
-
-STYLE_SHEET = """
-QMainWindow {
-    background-color: #121212;
-}
-
-QWidget#centralWidget {
-    background-color: #121212;
-}
-
-QLabel#appTitle {
-    color: #f2f2f2;
-    font-size: 48px;
-    font-weight: 600;
-    letter-spacing: 12px;
-}
-
-QLabel#appSubtitle {
-    color: #8a8a8a;
-    font-size: 13px;
-    letter-spacing: 3px;
-}
-"""
-
-
-class MainWindow(QMainWindow):
-    """The minimal application shell for ISAI."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.setWindowTitle(WINDOW_TITLE)
-        self.resize(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT)
-        self.setMinimumSize(MINIMUM_WINDOW_WIDTH, MINIMUM_WINDOW_HEIGHT)
-
-        central_widget = QWidget(self)
-        central_widget.setObjectName("centralWidget")
-
-        layout = QVBoxLayout(central_widget)
-        layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(8)
-        layout.addStretch(1)
-
-        title_label = QLabel(APP_NAME, central_widget)
-        title_label.setObjectName("appTitle")
-        title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(title_label)
-
-        subtitle_label = QLabel("MUSIC PLAYER", central_widget)
-        subtitle_label.setObjectName("appSubtitle")
-        subtitle_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(subtitle_label)
-
-        layout.addStretch(1)
-
-        self.setCentralWidget(central_widget)
-        self.setStyleSheet(STYLE_SHEET)
+__all__ = [
+    "APP_NAME",
+    "DEFAULT_WINDOW_HEIGHT",
+    "DEFAULT_WINDOW_WIDTH",
+    "MINIMUM_WINDOW_HEIGHT",
+    "MINIMUM_WINDOW_WIDTH",
+    "MainWindow",
+    "WINDOW_TITLE",
+    "create_application",
+    "main",
+]
 
 
 def create_application(argv: list[str] | None = None) -> QApplication:
@@ -91,12 +46,39 @@ def create_application(argv: list[str] | None = None) -> QApplication:
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_NAME)
     app.setOrganizationName(APP_NAME)
+    # Prefer a clean geometric/humanist sans when available. QSS owns the
+    # type scale; this only sets the family baseline.
+    families = set(QFontDatabase.families())
+    for family in (
+        "IBM Plex Sans",
+        "Source Sans 3",
+        "Source Sans Pro",
+        "Inter",
+        "Cantarell",
+        "Noto Sans",
+        "Ubuntu",
+        "DejaVu Sans",
+    ):
+        if family in families:
+            app.setFont(QFont(family, 10))
+            break
+    icon_path = resource_path("assets", "icons", "hicolor", "256x256", "apps", "isai.png")
+    if icon_path.exists():
+        app.setWindowIcon(QIcon(str(icon_path)))
     return app
 
 
 def main() -> int:
     app = create_application()
-    window = MainWindow()
+    theme_manager = ThemeManager()
+    window = MainWindow(theme_manager)
+
+    screen = app.primaryScreen()
+    if screen is not None:
+        frame = window.frameGeometry()
+        frame.moveCenter(screen.availableGeometry().center())
+        window.move(frame.topLeft())
+
     window.show()
     return app.exec()
 

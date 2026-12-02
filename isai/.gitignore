@@ -16,6 +16,7 @@ venv/
 build/
 dist/
 *.spec
+!packaging/**/*.spec
 
 # Runtime data
 data/cache/*

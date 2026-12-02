@@ -7,6 +7,7 @@ Run with:
 from __future__ import annotations
 
 import os
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,9 +15,10 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication
 
 import main
+from services.library_database import LibraryDatabase
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _app: QApplication | None = None
@@ -62,8 +64,20 @@ class TestProjectStructure(unittest.TestCase):
             "DEVELOPMENT_LOG.md",
             ".gitignore",
             "core/__init__.py",
+            "core/theme_manager.py",
             "ui/__init__.py",
+            "ui/main_window.py",
+            "ui/sidebar.py",
+            "ui/player_bar.py",
+            "ui/icons.py",
+            "ui/components/__init__.py",
+            "ui/pages/__init__.py",
             "services/__init__.py",
+            "services/audio_engine.py",
+            "services/library_database.py",
+            "services/music_scanner.py",
+            "services/metadata_reader.py",
+            "services/artwork_cache.py",
             "assets/icons",
             "assets/images",
             "assets/fonts",
@@ -77,29 +91,32 @@ class TestProjectStructure(unittest.TestCase):
 
 class TestMainWindow(unittest.TestCase):
     def test_window_configuration(self) -> None:
-        window = main.MainWindow()
-        try:
-            self.assertEqual(window.windowTitle(), "ISAI Music Player")
-            self.assertEqual(window.size().width(), main.DEFAULT_WINDOW_WIDTH)
-            self.assertEqual(window.size().height(), main.DEFAULT_WINDOW_HEIGHT)
-
-            central_widget = window.centralWidget()
-            self.assertIsNotNone(central_widget)
-            labels = central_widget.findChildren(QLabel)
-            texts = {label.text() for label in labels}
-            self.assertEqual(texts, {"ISAI", "MUSIC PLAYER"})
-        finally:
-            window.close()
+        with tempfile.TemporaryDirectory() as tmp:
+            db = LibraryDatabase(Path(tmp) / "library.db")
+            window = main.MainWindow(library_db=db)
+            try:
+                self.assertEqual(window.windowTitle(), "ISAI Music Player")
+                self.assertEqual(window.size().width(), 1200)
+                self.assertEqual(window.size().height(), 760)
+                self.assertEqual(window.minimumWidth(), 850)
+                self.assertEqual(window.minimumHeight(), 550)
+                self.assertIsNotNone(window.centralWidget())
+                self.assertIsNotNone(window.sidebar)
+                self.assertIsNotNone(window.player_bar)
+            finally:
+                window.close()
 
     def test_application_starts_and_stops(self) -> None:
         assert _app is not None
         self.assertTrue(_app.quitOnLastWindowClosed())
 
-        window = main.MainWindow()
-        window.show()
-        QTimer.singleShot(100, _app.quit)
-        exit_code = _app.exec()
-        window.close()
+        with tempfile.TemporaryDirectory() as tmp:
+            db = LibraryDatabase(Path(tmp) / "library.db")
+            window = main.MainWindow(library_db=db)
+            window.show()
+            QTimer.singleShot(100, _app.quit)
+            exit_code = _app.exec()
+            window.close()
 
         self.assertEqual(exit_code, 0)
 
