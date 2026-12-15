@@ -39,13 +39,13 @@ If your distribution separates the virtual-environment package from the main Pyt
 Clone the ISAI repository:
 
 ```bash
-git clone <ISAI_REPOSITORY_URL>
+git clone https://github.com/niranjan22r-source/isai.git
 ```
 
 Move into the application directory. In the current project layout, the application source is inside the `isai` directory:
 
 ```bash
-cd <REPOSITORY_FOLDER>/isai
+cd isai
 ```
 
 You should see files and folders similar to:
@@ -202,9 +202,8 @@ chmod +x launch.sh
 If you installed the project by cloning the Git repository:
 
 ```bash
-cd <REPOSITORY_FOLDER>
-git pull
 cd isai
+git pull
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
@@ -260,8 +259,8 @@ Do not attach private music files, passwords, personal databases, or other sensi
 For users who already have Git and Python 3 installed:
 
 ```bash
-git clone <ISAI_REPOSITORY_URL>
-cd <REPOSITORY_FOLDER>/isai
+git clone https://github.com/niranjan22r-source/isai.git
+cd isai
 sudo apt update
 sudo apt install -y python3-venv python3-pip
 python3 -m venv .venv
@@ -270,5 +269,3 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 python main.py
 ```
-
-Replace `<ISAI_REPOSITORY_URL>` with the actual public GitHub clone URL and `<REPOSITORY_FOLDER>` with the directory created by `git clone`.
